@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassPocket（クラスポケット）｜登録不要の時間割アプリ</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 横スクロールバーの非表示（アラート一覧や曜日バー用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* モーダルフェードアニメーション */
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-modal-in {
+      animation: modalIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- メインアプリコンテナ（スマホ〜タブレットサイズに最適化） -->
+  <div class="w-full max-w-2xl mx-auto bg-slate-50 min-h-screen shadow-xl sm:border-x sm:border-slate-200 flex flex-col relative">
+
+    <!-- 1. ヘッダーエリア -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- アプリタイトル＆現在日時 -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <!-- カレンダー/ポケットアイコン -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">ClassPocket</h1>
+              <span id="current-mode-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                高校モード
+              </span>
+            </div>
+            <p id="current-datetime" class="text-xs text-slate-500 font-medium">読み込み中...</p>
+          </div>
+        </div>
+
+        <!-- 個人情報ゼロ設計 安心プライバシーバッジ -->
+        <button
+          id="privacy-badge-btn"
+          type="button"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 transition text-left shrink-0"
+          title="プライバシー保護について確認する"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+          <div class="leading-tight">
+            <span class="block text-[10px] font-bold">個人情報ゼロ設計</span>
+            <span class="hidden sm:block text-[9px] text-emerald-600">PW不要・端末内保存のみ</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- サンプル時間割ワンタップ切替バー -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-[11px] font-medium text-slate-500 flex items-center gap-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          </svg>
+          サンプル切替:
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="btn-preset-highschool"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 border"
+          >
+            🏫 高校モード
+          </button>
+          <button
+            id="btn-preset-university"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 border"
+          >
+            🎓 大学モード
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 「次の授業 ＆ 変更通知」ダッシュボードカード -->
+    <section class="px-4 pt-4 pb-2 space-y-3">
+      <!-- 次の授業カード -->
+      <div id="next-class-card" class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-blue-600 rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
+        <!-- 装飾用背景円 -->
+        <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+        <div class="absolute -right-2 -bottom-8 w-20 h-20 rounded-full bg-white/10 pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span id="next-class-label" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm px-2.5 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+              次の授業ピックアップ
+            </span>
+            <span id="next-class-time" class="text-xs font-semibold text-indigo-100">
+              --:-- 〜 --:--
+            </span>
+          </div>
+
+          <div id="next-class-content" class="mt-2">
+            <!-- JSで動的にレンダリング -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 休講・教室変更・小テスト 重要アラートバー -->
+      <div id="alerts-section" class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            今週の休講・変更・テスト通知
+          </h2>
+          <span id="alert-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0件</span>
+        </div>
+        <div id="alerts-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- JSで横スクロールカードをレンダリング -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. メインビュー切替タブナビゲーション -->
+    <nav class="px-4 pt-2 pb-1 sticky top-[105px] sm:top-[109px] z-20 bg-slate-50/95 backdrop-blur-sm">
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1 rounded-xl">
+        <button
+          type="button"
+          data-tab="timetable"
+          class="tab-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-indigo-600 shadow-sm"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="3" y1="15" x2="21" y2="15"></line>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+            <line x1="15" y1="3" x2="15" y2="21"></line>
+          </svg>
+          <span>週間時間割</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="daily"
+          class="tab-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>本日の予定</span>
+        </button>
+
+        <button
+          type="button"
+          data-tab="notices"
+          class="tab-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>休講・一覧</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- メインコンテンツエリア -->
+    <main class="flex-1 px-4 pt-2 pb-10">
+
+      <!-- タブ1: 週間時間割ビュー -->
+      <div id="view-timetable" class="tab-view space-y-3">
+        <!-- コントロールバー（土曜表示切替・ヒント） -->
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200/80 text-xs">
+          <span class="text-slate-500 font-medium">コマをタップして詳細・編集・追加</span>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <span class="font-semibold text-slate-700">土曜表示</span>
+            <input type="checkbox" id="toggle-saturday" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+          </label>
+        </div>
+
+        <!-- 時間割グリッドコンテナ -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div id="timetable-grid" class="w-full">
+            <!-- JSでグリッドを動的生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- タブ2: 本日のスケジュールビュー -->
+      <div id="view-daily" class="tab-view hidden space-y-3">
+        <!-- 曜日セレクター -->
+        <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div id="daily-day-selector" class="grid grid-cols-6 gap-1">
+            <!-- JSで月〜土ボタンを生成 -->
+          </div>
+        </div>
+
+        <!-- 選択曜日のタイムラインリスト -->
+        <div id="daily-timeline-list" class="space-y-3">
+          <!-- JSでタイムラインカードを動的生成 -->
+        </div>
+      </div>
+
+      <!-- タブ3: 休講・予定一覧ビュー -->
+      <div id="view-notices" class="tab-view hidden space-y-3">
+        <!-- フィルタチップ -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <button type="button" data-filter="all" class="notice-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition shrink-0">
+            すべて表示
+          </button>
+          <button type="button" data-filter="cancelled" class="notice-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition shrink-0">
+            🔴 休講のみ
+          </button>
+          <button type="button" data-filter="room_change" class="notice-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition shrink-0">
+            🟠 教室変更
+          </button>
+          <button type="button" data-filter="exam_task" class="notice-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition shrink-0">
+            🟣 テスト・課題
+          </button>
+        </div>
+
+        <!-- フィルタされた予定一覧 -->
+        <div id="notices-filtered-list" class="space-y-2.5">
+          <!-- JSでカード生成 -->
+        </div>
+      </div>
+
+    </main>
+
+    <!-- フッター（ローカル保存の安心表示） -->
+    <footer class="px-4 py-4 border-t border-slate-200/80 bg-white text-center text-[11px] text-slate-400">
+      <p>ClassPocket — アカウント登録・パスワード不要のローカル時間割アプリ</p>
+      <p class="mt-0.5">入力した時間割データは外部サーバーへ送信されず、お使いのブラウザ内のみに保存されます。</p>
+    </footer>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル1: 授業詳細・編集・新規追加モーダル -->
+  <!-- ========================================== -->
+  <div id="class-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-modal-in max-h-[92vh] flex flex-col">
+      <!-- モーダルヘッダー -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <span id="modal-slot-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+            月曜 1限 (08:50〜09:40)
+          </span>
+          <h3 id="modal-title" class="text-base font-bold text-slate-900 mt-1">授業の詳細・編集</h3>
+        </div>
+        <button id="close-class-modal" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- モーダルフォーム本体 -->
+      <form id="class-form" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="form-day" />
+        <input type="hidden" id="form-period" />
+
+        <!-- 科目名（必須） -->
+        <div>
+          <label for="form-subject" class="block text-xs font-bold text-slate-700 mb-1">
+            科目名 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="form-subject"
+            required
+            placeholder="例: 数学II / 情報科学概論"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium transition"
+          />
+        </div>
+
+        <!-- 教室 ＆ 担当の先生（2カラム） -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-room" class="block text-xs font-bold text-slate-700 mb-1">教室・場所</label>
+            <input
+              type="text"
+              id="form-room"
+              placeholder="例: 2年3組 / 3号館302"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition"
+            />
+          </div>
+          <div>
+            <label for="form-teacher" class="block text-xs font-bold text-slate-700 mb-1">担当の先生（任意）</label>
+            <input
+              type="text"
+              id="form-teacher"
+              placeholder="例: 佐藤先生"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition"
+            />
+          </div>
+        </div>
+
+        <!-- ステータス選択 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">授業ステータス・変更通知</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="status-selector">
+            <label class="cursor-pointer">
+              <input type="radio" name="status" value="normal" class="sr-only peer" checked />
+              <div class="p-2 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800 transition">
+                通常授業
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="status" value="cancelled" class="sr-only peer" />
+              <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/50 text-center text-xs font-bold text-rose-700 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">
+                🔴 休講
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="status" value="room_change" class="sr-only peer" />
+              <div class="p-2 rounded-xl border border-amber-200 bg-amber-50/50 text-center text-xs font-bold text-amber-700 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">
+                🟠 教室変更
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="status" value="exam_task" class="sr-only peer" />
+              <div class="p-2 rounded-xl border border-purple-200 bg-purple-50/50 text-center text-xs font-bold text-purple-700 peer-checked:bg-purple-600 peer-checked:text-white peer-checked:border-purple-600 transition">
+                🟣 テスト・課題
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- カードカラー選択 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">カードカラー</label>
+          <div id="color-palette" class="flex items-center gap-2.5 flex-wrap">
+            <!-- JSでパステルカラーボタンを生成 -->
+          </div>
+        </div>
+
+        <!-- 出席カウンター（便利機能） -->
+        <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+          <div>
+            <span class="block text-xs font-bold text-slate-700">出席回数メモ</span>
+            <span class="text-[11px] text-slate-500">出席回数を端末内に記録できます</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-att-minus" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-slate-100 active:scale-95 transition">-</button>
+            <span id="form-attendance-display" class="w-8 text-center font-bold text-sm text-indigo-700">0</span>
+            <button type="button" id="btn-att-plus" class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 active:scale-95 transition">+</button>
+          </div>
+        </div>
+
+        <!-- 持ち物・自由メモ -->
+        <div>
+          <label for="form-memo" class="block text-xs font-bold text-slate-700 mb-1">持ち物・変更内容・メモ</label>
+          <textarea
+            id="form-memo"
+            rows="2"
+            placeholder="例: 教科書p.42〜、第2理科室へ移動、来週小テストあり"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition"
+          ></textarea>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            id="btn-delete-class"
+            class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition hidden"
+          >
+            コマを削除
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              id="btn-cancel-modal"
+              class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
+            >
+              キャンセル
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition"
+            >
+              保存する
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル2: 個人情報ゼロ設計（プライバシー説明） -->
+  <!-- ========================================== -->
+  <div id="privacy-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 p-5 sm:p-6 animate-modal-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">なぜパスワード不要で安全なの？</h3>
+          <p class="text-xs text-emerald-700 font-semibold">ClassPocket プライバシー保護設計</p>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+        <p class="flex items-start gap-2">
+          <span class="text-emerald-600 font-bold">✓</span>
+          <span><strong>個人情報の入力ゼロ：</strong>氏名・学籍番号・メールアドレス・学校ID・パスワードなどの入力欄を一切設けていません。</span>
+        </p>
+        <p class="flex items-start gap-2">
+          <span class="text-emerald-600 font-bold">✓</span>
+          <span><strong>端末内（localStorage）のみに保存：</strong>登録した時間割やメモはお使いのスマホ・PCのブラウザ内部だけに保存され、外部サーバーへ送信されることはありません。</span>
+        </p>
+        <p class="flex items-start gap-2">
+          <span class="text-emerald-600 font-bold">✓</span>
+          <span><strong>情報漏えいリスクを遮断：</strong>アカウント登録がないため、万が一のパスワード流出やアカウント乗っ取りの心配なく安心して毎日使えます。</span>
+        </p>
+      </div>
+
+      <div class="mt-4 flex justify-end">
+        <button
+          id="close-privacy-modal"
+          type="button"
+          class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition"
+        >
+          わかりました
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル3: カスタム確認ダイアログ（alert/confirm代替） -->
+  <!-- ========================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-5 animate-modal-in">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">確認</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">実行してもよろしいですか？</p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+          キャンセル
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">
+          切り替える
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">保存しました</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JavaScript ロジック（すべて単一ファイル内完結） -->
+  <!-- ========================================== -->
+  <script>
+    /**
+     * ClassPocket メインアプリケーションスクリプト
+     * - 外部通信や個人情報の収集を一切行わず、localStorageのみで完結します。
+     */
+
+    // ストレージキー定数
+    const STORAGE_KEY = 'classpocket_timetable_v1';
+
+    // 曜日定義
+    const DAYS = [
+      { key: 'mon', label: '月', full: '月曜', jsDay: 1 },
+      { key: 'tue', label: '火', full: '火曜', jsDay: 2 },
+      { key: 'wed', label: '水', full: '水曜', jsDay: 3 },
+      { key: 'thu', label: '木', full: '木曜', jsDay: 4 },
+      { key: 'fri', label: '金', full: '金曜', jsDay: 5 },
+      { key: 'sat', label: '土', full: '土曜', jsDay: 6 }
+    ];
+
+    // パステルカラー定義（視認性と清潔感を重視）
+    const COLOR_PALETTE = [
+      { id: 'blue',   bg: 'bg-sky-50',     border: 'border-sky-200',     text: 'text-sky-900',     dot: 'bg-sky-400' },
+      { id: 'indigo', bg: 'bg-indigo-50',  border: 'border-indigo-200',  text: 'text-indigo-900',  dot: 'bg-indigo-400' },
+      { id: 'emerald',bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-900', dot: 'bg-emerald-400' },
+      { id: 'amber',  bg: 'bg-amber-50',   border: 'border-amber-200',   text: 'text-amber-900',   dot: 'bg-amber-400' },
+      { id: 'rose',   bg: 'bg-rose-50',    border: 'border-rose-200',    text: 'text-rose-900',    dot: 'bg-rose-400' },
+      { id: 'purple', bg: 'bg-purple-50',  border: 'border-purple-200',  text: 'text-purple-900',  dot: 'bg-purple-400' },
+      { id: 'teal',   bg: 'bg-teal-50',    border: 'border-teal-200',    text: 'text-teal-900',    dot: 'bg-teal-400' },
+      { id: 'slate',  bg: 'bg-slate-100',  border: 'border-slate-300',   text: 'text-slate-800',   dot: 'bg-slate-400' }
+    ];
+
+    // ステータス定義
+    const STATUS_META = {
+      normal:      { label: '通常',       badgeClass: '' },
+      cancelled:   { label: '休講',       badgeClass: 'bg-rose-600 text-white' },
+      room_change: { label: '教室変更',   badgeClass: 'bg-amber-500 text-white' },
+      exam_task:   { label: 'テスト・課題', badgeClass: 'bg-purple-600 text-white' }
+    };
+
+    // モード別時限タイムテーブル（高校：50分授業 / 大学：90分授業）
+    const PERIOD_TIMES = {
+      highschool: [
+        { period: 1, start: '08:50', end: '09:40' },
+        { period: 2, start: '09:50', end: '10:40' },
+        { period: 3, start: '10:50', end: '11:40' },
+        { period: 4, start: '11:50', end: '12:40' },
+        { period: 5, start: '13:25', end: '14:15' },
+        { period: 6, start: '14:25', end: '15:15' }
+      ],
+      university: [
+        { period: 1, start: '09:00', end: '10:30' },
+        { period: 2, start: '10:40', end: '12:10' },
+        { period: 3, start: '13:00', end: '14:30' },
+        { period: 4, start: '14:40', end: '16:10' },
+        { period: 5, start: '16:20', end: '17:50' },
+        { period: 6, start: '18:00', end: '19:30' }
+      ]
+    };
+
+    // サンプルデータ: 高校モード
+    function createHighSchoolSample() {
+      return {
+        mode: 'highschool',
+        showSaturday: false,
+        classes: {
+          'mon-1': { subject: '現代文', room: '2年3組教室', teacher: '高橋先生', color: 'rose', status: 'normal', attendance: 14, memo: '便覧と漢字ワーク持参' },
+          'mon-2': { subject: '数学II', room: '2年3組教室', teacher: '佐藤先生', color: 'blue', status: 'normal', attendance: 15, memo: '三角関数の演習プリント' },
+          'mon-3': { subject: '英語コミュII', room: '2年3組教室', teacher: '鈴木先生', color: 'amber', status: 'normal', attendance: 14, memo: 'Lesson 4 予習ノート' },
+          'mon-4': { subject: '物理基礎', room: '第1理科室', teacher: '田中先生', color: 'emerald', status: 'room_change', attendance: 13, memo: '実験のため第1理科室へ移動！' },
+          'mon-5': { subject: '世界史B', room: '2年3組教室', teacher: '伊藤先生', color: 'purple', status: 'normal', attendance: 14, memo: '資料集p.112〜' },
+          'mon-6': { subject: 'LHR', room: '2年3組教室', teacher: '佐藤先生', color: 'slate', status: 'normal', attendance: 15, memo: '文化祭の出し物決め' },
+
+          'tue-1': { subject: '数学B', room: '2年3組教室', teacher: '佐藤先生', color: 'blue', status: 'normal', attendance: 14, memo: '数列の漸化式' },
+          'tue-2': { subject: '化学基礎', room: '2年3組教室', teacher: '山本先生', color: 'teal', status: 'normal', attendance: 14, memo: '' },
+          'tue-3': { subject: '体育', room: '第1体育館', teacher: '中村先生', color: 'emerald', status: 'normal', attendance: 15, memo: '体育館シューズ忘れずに' },
+          'tue-4': { subject: '古典探究', room: '2年3組教室', teacher: '高橋先生', color: 'rose', status: 'normal', attendance: 13, memo: '古語辞典持参' },
+          'tue-5': { subject: '論理・表現II', room: 'LL教室', teacher: 'Smith先生', color: 'amber', status: 'normal', attendance: 14, memo: 'スピーチ原稿提出' },
+          'tue-6': { subject: '情報I', room: 'PC実習室', teacher: '小林先生', color: 'indigo', status: 'normal', attendance: 15, memo: 'Pythonプログラミング演習' },
+
+          'wed-1': { subject: '英語コミュII', room: '2年3組教室', teacher: '鈴木先生', color: 'amber', status: 'normal', attendance: 14, memo: '' },
+          'wed-2': { subject: '数学II', room: '2年3組教室', teacher: '佐藤先生', color: 'blue', status: 'normal', attendance: 15, memo: '' },
+          'wed-3': { subject: '保健', room: '2年3組教室', teacher: '中村先生', color: 'emerald', status: 'cancelled', attendance: 12, memo: '先生出張のため自習（課題プリント配布）' },
+          'wed-4': { subject: '世界史B', room: '2年3組教室', teacher: '伊藤先生', color: 'purple', status: 'normal', attendance: 14, memo: '' },
+          'wed-5': { subject: '家庭基礎', room: '被服室', teacher: '渡辺先生', color: 'rose', status: 'normal', attendance: 14, memo: '裁縫セット持参' },
+
+          'thu-1': { subject: '化学基礎', room: '化学実験室', teacher: '山本先生', color: 'teal', status: 'room_change', attendance: 14, memo: '中和滴定実験のため化学実験室へ' },
+          'thu-2': { subject: '現代文', room: '2年3組教室', teacher: '高橋先生', color: 'rose', status: 'normal', attendance: 14, memo: '' },
+          'thu-3': { subject: '数学B', room: '2年3組教室', teacher: '佐藤先生', color: 'blue', status: 'normal', attendance: 14, memo: '' },
+          'thu-4': { subject: '体育', room: 'グラウンド', teacher: '中村先生', color: 'emerald', status: 'normal', attendance: 15, memo: '雨天時は第2体育館' },
+          'thu-5': { subject: '英語コミュII', room: '2年3組教室', teacher: '鈴木先生', color: 'amber', status: 'exam_task', attendance: 14, memo: '単語帳 Unit 6 小テスト（20問）' },
+          'thu-6': { subject: '総合探究', room: '視聴覚室', teacher: '学年団', color: 'indigo', status: 'normal', attendance: 15, memo: 'タブレット充電しておく' },
+
+          'fri-1': { subject: '古典探究', room: '2年3組教室', teacher: '高橋先生', color: 'rose', status: 'normal', attendance: 13, memo: '' },
+          'fri-2': { subject: '物理基礎', room: '2年3組教室', teacher: '田中先生', color: 'emerald', status: 'normal', attendance: 13, memo: '問題集p.38まで提出' },
+          'fri-3': { subject: '論理・表現II', room: '2年3組教室', teacher: 'Smith先生', color: 'amber', status: 'normal', attendance: 14, memo: '' },
+          'fri-4': { subject: '数学II', room: '2年3組教室', teacher: '佐藤先生', color: 'blue', status: 'exam_task', attendance: 15, memo: '週末課題プリント提出日' },
+          'fri-5': { subject: '世界史B', room: '2年3組教室', teacher: '伊藤先生', color: 'purple', status: 'normal', attendance: 14, memo: '' },
+
+          'sat-1': { subject: '土曜講習(英語)', room: '選択教室A', teacher: '鈴木先生', color: 'amber', status: 'normal', attendance: 6, memo: '希望者講習・長文読解' },
+          'sat-2': { subject: '土曜講習(数学)', room: '選択教室B', teacher: '佐藤先生', color: 'blue', status: 'normal', attendance: 6, memo: '共通テスト対策演習' }
+        }
+      };
+    }
+
+    // サンプルデータ: 大学モード
+    function createUniversitySample() {
+      return {
+        mode: 'university',
+        showSaturday: false,
+        classes: {
+          'mon-1': { subject: '情報科学概論', room: '3号館 302大講義室', teacher: '森田教授', color: 'indigo', status: 'normal', attendance: 8, memo: '出席カードは開始15分まで' },
+          'mon-2': { subject: 'Academic English I', room: '語学棟 204', teacher: 'Prof. Miller', color: 'amber', status: 'normal', attendance: 9, memo: 'ペアプレゼン準備' },
+          'mon-4': { subject: 'ミクロ経済学', room: '1号館 105教室', teacher: '藤本准教授', color: 'blue', status: 'room_change', attendance: 8, memo: 'プロジェクター不調のため 2号館 201 へ変更' },
+
+          'tue-2': { subject: 'データ構造とアルゴリズム', room: '情報メディア棟 3F', teacher: '黒田教授', color: 'teal', status: 'normal', attendance: 9, memo: 'ノートPC必携' },
+          'tue-3': { subject: '心理学入門', room: '講義棟A 101', teacher: '佐伯講師', color: 'rose', status: 'cancelled', attendance: 7, memo: '学会出張のため休講（補講日はポータル確認）' },
+          'tue-4': { subject: '統計学基礎', room: '3号館 201教室', teacher: '岡田准教授', color: 'blue', status: 'normal', attendance: 8, memo: '関数電卓またはPC持参' },
+
+          'wed-1': { subject: 'メディア社会論', room: '1号館 301教室', teacher: '西村教授', color: 'purple', status: 'normal', attendance: 9, memo: 'リアクションペーパー提出' },
+          'wed-3': { subject: '基礎ゼミナール', room: '研究棟 408演習室', teacher: '森田教授', color: 'emerald', status: 'exam_task', attendance: 9, memo: '文献輪読の担当発表回・レジュメ10部印刷' },
+          'wed-4': { subject: 'スポーツ科学実習', room: '総合体育館', teacher: '石井講師', color: 'emerald', status: 'normal', attendance: 8, memo: 'バドミントン・室内履き必須' },
+
+          'thu-2': { subject: 'データベース設計', room: '情報メディア棟 2F', teacher: '黒田教授', color: 'indigo', status: 'normal', attendance: 8, memo: 'SQL演習課題の続き' },
+          'thu-3': { subject: '第2外国語(ドイツ語)', room: '語学棟 108', teacher: '松井講師', color: 'amber', status: 'normal', attendance: 9, memo: '辞書持参' },
+          'thu-5': { subject: 'キャリアデザイン論', room: 'オンデマンド配信', teacher: '複数講師', color: 'slate', status: 'exam_task', attendance: 8, memo: '金曜23:59までに感想レポート提出' },
+
+          'fri-1': { subject: '線形代数学II', room: '1号館 202教室', teacher: '岡田准教授', color: 'blue', status: 'normal', attendance: 8, memo: '' },
+          'fri-2': { subject: '現代文学講義', room: '講義棟B 205', teacher: '村上教授', color: 'rose', status: 'normal', attendance: 9, memo: '指定文庫本を持参' }
+        }
+      };
+    }
+
+    // アプリ全体の状態管理
+    let appState = {
+      mode: 'highschool',
+      showSaturday: false,
+      classes: {}
+    };
+    let activeTab = 'timetable';
+    let selectedDailyDay = 'mon';
+    let activeNoticeFilter = 'all';
+    let selectedFormColor = 'blue';
+    let currentAttendanceCount = 0;
+
+    // 確認モーダル用コールバック
+    let confirmCallback = null;
+
+    /**
+     * XSS防止用HTMLエスケープヘルパー
+     */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * localStorage からデータを安全に読み込み
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.classes) {
+            appState = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('localStorageの読み込みに失敗したため初期サンプルを使用します:', e);
+      }
+      // 初回起動時は高校モードサンプルを自動ロード
+      appState = createHighSchoolSample();
+      saveState();
+    }
+
+    /**
+     * localStorage へデータを安全に保存
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('localStorageへの保存に失敗しました:', e);
+      }
+    }
+
+    /**
+     * トースト通知を表示
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toastEl = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toastEl.classList.remove('opacity-0', 'translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('opacity-0', 'translate-y-2');
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    /**
+     * カスタム確認モーダルを表示（confirm()の代替）
+     */
+    function openConfirmModal(title, message, okText, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-ok-btn').textContent = okText || 'OK';
+      confirmCallback = onOk;
+
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    /**
+     * 現在日時・曜日の表示更新
+     */
+    function updateDateTimeDisplay() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      const date = now.getDate();
+      const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+      const dayStr = dayNames[now.getDay()];
+      const hours = String(now.getHours()).padStart(2, '0');
+      const mins = String(now.getMinutes()).padStart(2, '0');
+
+      document.getElementById('current-datetime').textContent =
+        `${year}年${month}月${date}日 (${dayStr}) ${hours}:${mins}`;
+    }
+
+    /**
+     * 今日の曜日キーを取得（日曜は 'mon' にフォールバック）
+     */
+    function getTodayDayKey() {
+      const jsDay = new Date().getDay(); // 0:日, 1:月 ... 6:土
+      const found = DAYS.find(d => d.jsDay === jsDay);
+      if (!found) return 'mon';
+      if (found.key === 'sat' && !appState.showSaturday) return 'mon';
+      return found.key;
+    }
+
+    /**
+     * 時刻文字列 "HH:MM" を分単位の数値に変換
+     */
+    function timeToMinutes(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    /**
+     * カラーIDからスタイルオブジェクトを取得
+     */
+    function getColorStyle(colorId) {
+      return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+    }
+
+    /**
+     * 「次の授業」をインテリジェントに検索してダッシュボードに表示
+     */
+    function renderNextClassCard() {
+      const now = new Date();
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const jsDay = now.getDay(); // 0:日 〜 6:土
+      const times = PERIOD_TIMES[appState.mode] || PERIOD_TIMES.highschool;
+      const activeDays = appState.showSaturday ? DAYS : DAYS.slice(0, 5);
+
+      let targetItem = null;
+      let statusTag = '次の授業';
+
+      // 1. 今日の授業から「現在受講中」または「これから始まる授業」を探す
+      const todayObj = activeDays.find(d => d.jsDay === jsDay);
+      if (todayObj) {
+        for (const t of times) {
+          const slotKey = `${todayObj.key}-${t.period}`;
+          const cls = appState.classes[slotKey];
+          if (!cls) continue;
+
+          const startMin = timeToMinutes(t.start);
+          const endMin = timeToMinutes(t.end);
+
+          if (currentMinutes >= startMin && currentMinutes <= endMin) {
+            targetItem = { dayObj: todayObj, timeObj: t, cls, slotKey };
+            statusTag = 'ただいま授業中';
+            break;
+          }
+          if (currentMinutes < startMin) {
+            targetItem = { dayObj: todayObj, timeObj: t, cls, slotKey };
+            statusTag = `本日の次の授業（${todayObj.full}）`;
+            break;
+          }
+        }
+      }
+
+      // 2. 今日もう授業がない（放課後・日曜など）場合、次の登校日の最初の授業を探す
+      if (!targetItem) {
+        for (let offset = 1; offset <= 7; offset++) {
+          const checkJsDay = (jsDay + offset) % 7;
+          const nextDayObj = activeDays.find(d => d.jsDay === checkJsDay);
+          if (!nextDayObj) continue;
+
+          for (const t of times) {
+            const slotKey = `${nextDayObj.key}-${t.period}`;
+            const cls = appState.classes[slotKey];
+            if (cls) {
+              targetItem = { dayObj: nextDayObj, timeObj: t, cls, slotKey };
+              statusTag = offset === 1
+                ? `明日の最初の授業（${nextDayObj.full}）`
+                : `次の登校日の授業（${nextDayObj.full}）`;
+              break;
+            }
+          }
+          if (targetItem) break;
+        }
+      }
+
+      const labelEl = document.getElementById('next-class-label');
+      const timeEl = document.getElementById('next-class-time');
+      const contentEl = document.getElementById('next-class-content');
+
+      if (!targetItem) {
+        labelEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span> 授業予定なし`;
+        timeEl.textContent = '--:--';
+        contentEl.innerHTML = `
+          <p class="text-base font-bold">登録されている授業がありません</p>
+          <p class="text-xs text-indigo-100 mt-1">下の時間割表の空きコマをタップして授業を登録できます。</p>
+        `;
+        return;
+      }
+
+      const { dayObj, timeObj, cls } = targetItem;
+      labelEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span> ${escapeHtml(statusTag)}`;
+      timeEl.textContent = `${dayObj.full} ${timeObj.period}限 (${timeObj.start}〜${timeObj.end})`;
+
+      // ステータスバッジ（休講・教室変更・テスト）
+      let statusAlertHtml = '';
+      if (cls.status === 'cancelled') {
+        statusAlertHtml = `<span class="inline-block px-2 py-0.5 rounded-md bg-rose-500 text-white text-[11px] font-bold shadow-xs">⚠️ 休講</span>`;
+      } else if (cls.status === 'room_change') {
+        statusAlertHtml = `<span class="inline-block px-2 py-0.5 rounded-md bg-amber-400 text-slate-900 text-[11px] font-bold shadow-xs">📍 教室変更</span>`;
+      } else if (cls.status === 'exam_task') {
+        statusAlertHtml = `<span class="inline-block px-2 py-0.5 rounded-md bg-purple-500 text-white text-[11px] font-bold shadow-xs">📝 テスト・課題</span>`;
+      }
+
+      contentEl.innerHTML = `
+        <div class="flex items-start justify-between gap-3 cursor-pointer" onclick="openClassModal('${dayObj.key}', ${timeObj.period})">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-lg sm:text-xl font-bold tracking-tight truncate ${cls.status === 'cancelled' ? 'line-through opacity-80' : ''}">
+                ${escapeHtml(cls.subject)}
+              </h3>
+              ${statusAlertHtml}
+            </div>
+            <div class="mt-1.5 flex items-center gap-3 text-xs text-indigo-100 flex-wrap">
+              <span class="inline-flex items-center gap-1 font-semibold bg-white/15 px-2 py-0.5 rounded-md">
+                📍 ${escapeHtml(cls.room || '教室未設定')}
+              </span>
+              ${cls.teacher ? `<span>👤 ${escapeHtml(cls.teacher)}</span>` : ''}
+            </div>
+            ${cls.memo ? `
+              <p class="mt-2 text-xs bg-black/15 rounded-lg px-2.5 py-1.5 text-indigo-50 line-clamp-2">
+                💡 ${escapeHtml(cls.memo)}
+              </p>
+            ` : ''}
+          </div>
+          <div class="shrink-0 self-center bg-white/20 hover:bg-white/30 p-2 rounded-xl transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * 重要アラートバー（休講・教室変更・テスト/課題）のレンダリング
+     */
+    function renderAlertsBar() {
+      const listEl = document.getElementById('alerts-list');
+      const countEl = document.getElementById('alert-count-badge');
+      const activeDays = appState.showSaturday ? DAYS : DAYS.slice(0, 5);
+      const alerts = [];
+
+      activeDays.forEach(d => {
+        for (let p = 1; p <= 6; p++) {
+          const key = `${d.key}-${p}`;
+          const cls = appState.classes[key];
+          if (cls && cls.status && cls.status !== 'normal') {
+            alerts.push({ dayObj: d, period: p, cls });
+          }
+        }
+      });
+
+      countEl.textContent = `${alerts.length}件`;
+
+      if (alerts.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-xs text-slate-400 py-1.5 px-1">
+            現在、休講・教室変更・テストの通知はありません（すべて通常授業です）
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = alerts.map(({ dayObj, period, cls }) => {
+        let cardStyle = 'bg-slate-50 border-slate-200 text-slate-800';
+        let badgeHtml = '';
+        if (cls.status === 'cancelled') {
+          cardStyle = 'bg-rose-50/90 border-rose-200 text-rose-950';
+          badgeHtml = '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">休講</span>';
+        } else if (cls.status === 'room_change') {
+          cardStyle = 'bg-amber-50/90 border-amber-200 text-amber-950';
+          badgeHtml = '<span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">教室変更</span>';
+        } else if (cls.status === 'exam_task') {
+          cardStyle = 'bg-purple-50/90 border-purple-200 text-purple-950';
+          badgeHtml = '<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold">テスト・課題</span>';
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="openClassModal('${dayObj.key}', ${period})"
+            class="shrink-0 w-48 sm:w-52 text-left p-2.5 rounded-xl border ${cardStyle} hover:shadow-xs active:scale-[0.98] transition flex flex-col justify-between"
+          >
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-[11px] font-bold text-slate-600">${dayObj.full}${period}限</span>
+              ${badgeHtml}
+            </div>
+            <div class="font-bold text-xs truncate">${escapeHtml(cls.subject)}</div>
+            <div class="text-[11px] opacity-80 truncate mt-0.5">
+              ${escapeHtml(cls.memo || cls.room || '詳細を確認')}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * タブ1: 週間時間割グリッドのレンダリング
+     */
+    function renderTimetableGrid() {
+      const gridEl = document.getElementById('timetable-grid');
+      const activeDays = appState.showSaturday ? DAYS : DAYS.slice(0, 5);
+      const times = PERIOD_TIMES[appState.mode] || PERIOD_TIMES.highschool;
+      const todayKey = getTodayDayKey();
+
+      // グリッドカラム定義（時限列 + 曜日列）
+      const gridColsClass = appState.showSaturday
+        ? 'grid-cols-[38px_repeat(6,minmax(0,1fr))] sm:grid-cols-[54px_repeat(6,minmax(0,1fr))]'
+        : 'grid-cols-[40px_repeat(5,minmax(0,1fr))] sm:grid-cols-[56px_repeat(5,minmax(0,1fr))]';
+
+      let html = `
+        <!-- 曜日ヘッダー行 -->
+        <div class="grid ${gridColsClass} border-b border-slate-200 bg-slate-50/90">
+          <div class="py-2 text-center text-[10px] sm:text-xs font-bold text-slate-400 border-r border-slate-200/70">
+            時限
+          </div>
+          ${activeDays.map(d => {
+            const isToday = d.key === todayKey;
+            return `
+              <div class="py-2 text-center text-xs font-bold border-r last:border-r-0 border-slate-200/70 ${isToday ? 'bg-indigo-50/80 text-indigo-700' : 'text-slate-700'}">
+                ${d.label}
+                ${isToday ? '<span class="block w-1 h-1 rounded-full bg-indigo-600 mx-auto mt-0.5"></span>' : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // 1限〜6限の行を生成
+      times.forEach(t => {
+        html += `
+          <div class="grid ${gridColsClass} border-b last:border-b-0 border-slate-200/70">
+            <!-- 時限＆時間セル -->
+            <div class="py-2 px-0.5 flex flex-col items-center justify-center border-r border-slate-200/70 bg-slate-50/50 text-center">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-700">${t.period}</span>
+              <span class="text-[9px] sm:text-[10px] text-slate-400 leading-tight mt-0.5">${t.start}</span>
+            </div>
+
+            <!-- 各曜日の授業コマ -->
+            ${activeDays.map(d => {
+              const slotKey = `${d.key}-${t.period}`;
+              const cls = appState.classes[slotKey];
+              const isToday = d.key === todayKey;
+
+              if (!cls) {
+                // 空きコマ（タップで新規登録）
+                return `
+                  <button
+                    type="button"
+                    onclick="openClassModal('${d.key}', ${t.period})"
+                    class="min-h-[76px] sm:min-h-[86px] p-1 border-r last:border-r-0 border-slate-200/70 ${isToday ? 'bg-indigo-50/20' : 'bg-white'} hover:bg-slate-50 active:bg-slate-100 transition flex items-center justify-center group"
+                    title="${d.full}${t.period}限に授業を追加"
+                  >
+                    <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-400 group-hover:bg-indigo-100 group-hover:text-indigo-600 flex items-center justify-center text-sm font-bold transition opacity-60 group-hover:opacity-100">
+                      +
+                    </span>
+                  </button>
+                `;
+              }
+
+              // 登録済み授業カード
+              const color = getColorStyle(cls.color);
+              let statusBadge = '';
+              let cardExtraClass = `${color.bg} ${color.border} ${color.text}`;
+
+              if (cls.status === 'cancelled') {
+                cardExtraClass = 'bg-rose-50 border-rose-300 text-rose-900 opacity-85';
+                statusBadge = `<span class="block w-full text-center text-[9px] font-extrabold bg-rose-600 text-white rounded px-0.5 py-0.2 mb-0.5">休講</span>`;
+              } else if (cls.status === 'room_change') {
+                statusBadge = `<span class="block w-full text-center text-[9px] font-extrabold bg-amber-500 text-white rounded px-0.5 py-0.2 mb-0.5">変更</span>`;
+              } else if (cls.status === 'exam_task') {
+                statusBadge = `<span class="block w-full text-center text-[9px] font-extrabold bg-purple-600 text-white rounded px-0.5 py-0.2 mb-0.5">テスト</span>`;
+              }
+
+              return `
+                <div class="p-1 border-r last:border-r-0 border-slate-200/70 ${isToday ? 'bg-indigo-50/20' : 'bg-white'}">
+                  <button
+                    type="button"
+                    onclick="openClassModal('${d.key}', ${t.period})"
+                    class="w-full h-full min-h-[68px] sm:min-h-[78px] p-1.5 rounded-xl border ${cardExtraClass} shadow-2xs hover:shadow-sm active:scale-[0.97] transition flex flex-col justify-between text-left overflow-hidden"
+                  >
+                    <div class="w-full">
+                      ${statusBadge}
+                      <div class="text-[11px] sm:text-xs font-bold leading-snug line-clamp-2 break-words ${cls.status === 'cancelled' ? 'line-through' : ''}">
+                        ${escapeHtml(cls.subject)}
+                      </div>
+                    </div>
+                    <div class="w-full mt-1 pt-0.5 border-t border-black/5">
+                      <span class="block text-[9px] sm:text-[10px] opacity-80 truncate font-medium">
+                        ${escapeHtml(cls.room || '教室未定')}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      });
+
+      gridEl.innerHTML = html;
+    }
+
+    /**
+     * タブ2: 本日のスケジュール（タイムライン形式）のレンダリング
+     */
+    function renderDailyView() {
+      const selectorEl = document.getElementById('daily-day-selector');
+      const listEl = document.getElementById('daily-timeline-list');
+      const activeDays = appState.showSaturday ? DAYS : DAYS.slice(0, 5);
+      const times = PERIOD_TIMES[appState.mode] || PERIOD_TIMES.highschool;
+
+      // 土曜非表示時に土曜が選択されていたら月曜に戻す
+      if (!appState.showSaturday && selectedDailyDay === 'sat') {
+        selectedDailyDay = 'mon';
+      }
+
+      // 曜日タブのグリッド列数調整
+      selectorEl.className = `grid ${appState.showSaturday ? 'grid-cols-6' : 'grid-cols-5'} gap-1.5`;
+      selectorEl.innerHTML = activeDays.map(d => {
+        const isSelected = d.key === selectedDailyDay;
+        return `
+          <button
+            type="button"
+            onclick="selectDailyDay('${d.key}')"
+            class="py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+              isSelected
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }"
+          >
+            ${d.full}
+          </button>
+        `;
+      }).join('');
+
+      // 選択された曜日の授業を収集
+      const daySlots = times.map(t => {
+        const slotKey = `${selectedDailyDay}-${t.period}`;
+        return { timeObj: t, cls: appState.classes[slotKey] || null };
+      });
+
+      const hasAnyClass = daySlots.some(item => item.cls !== null);
+
+      if (!hasAnyClass) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm">
+            <p class="text-sm font-bold text-slate-700">この曜日の授業はまだ登録されていません</p>
+            <p class="text-xs text-slate-500 mt-1">下のボタンから1限目の授業を追加できます。</p>
+            <button
+              type="button"
+              onclick="openClassModal('${selectedDailyDay}', 1)"
+              class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition"
+            >
+              + 1限目に授業を追加
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = daySlots.map(({ timeObj, cls }) => {
+        if (!cls) {
+          return `
+            <div class="flex items-center gap-3 opacity-75">
+              <div class="w-16 text-right shrink-0">
+                <span class="block text-xs font-bold text-slate-500">${timeObj.period}限</span>
+                <span class="block text-[10px] text-slate-400">${timeObj.start}</span>
+              </div>
+              <button
+                type="button"
+                onclick="openClassModal('${selectedDailyDay}', ${timeObj.period})"
+                class="flex-1 py-3 px-4 rounded-2xl border border-dashed border-slate-300 bg-white/60 hover:bg-white text-xs font-semibold text-slate-400 hover:text-indigo-600 transition text-left flex items-center justify-between"
+              >
+                <span>空きコマ（タップして授業を追加）</span>
+                <span class="text-base font-bold">+</span>
+              </button>
+            </div>
+          `;
+        }
+
+        const color = getColorStyle(cls.color);
+        let statusPill = '';
+        if (cls.status === 'cancelled') {
+          statusPill = `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🔴 休講</span>`;
+        } else if (cls.status === 'room_change') {
+          statusPill = `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">🟠 教室変更</span>`;
+        } else if (cls.status === 'exam_task') {
+          statusPill = `<span class="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-bold">🟣 テスト・課題</span>`;
+        }
+
+        return `
+          <div class="flex items-stretch gap-3">
+            <!-- 左側：時間軸 -->
+            <div class="w-16 pt-2 text-right shrink-0 flex flex-col justify-between">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-xs font-extrabold">${timeObj.period}限</span>
+                <span class="block text-xs font-bold text-slate-700 mt-1">${timeObj.start}</span>
+                <span class="block text-[10px] text-slate-400">〜${timeObj.end}</span>
+              </div>
+            </div>
+
+            <!-- 右側：授業詳細カード -->
+            <div class="flex-1 bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm hover:border-indigo-300 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="cursor-pointer flex-1" onclick="openClassModal('${selectedDailyDay}', ${timeObj.period})">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="w-2.5 h-2.5 rounded-full ${color.dot} shrink-0"></span>
+                    <h3 class="text-base font-bold text-slate-900 ${cls.status === 'cancelled' ? 'line-through text-slate-400' : ''}">
+                      ${escapeHtml(cls.subject)}
+                    </h3>
+                    ${statusPill}
+                  </div>
+
+                  <div class="mt-1.5 flex items-center gap-3 text-xs text-slate-600 flex-wrap">
+                    <span class="font-semibold bg-slate-100 px-2 py-0.5 rounded-md">📍 ${escapeHtml(cls.room || '教室未設定')}</span>
+                    ${cls.teacher ? `<span>👤 ${escapeHtml(cls.teacher)}</span>` : ''}
+                  </div>
+                </div>
+
+                <!-- 出席ワンタップカウントボタン -->
+                <button
+                  type="button"
+                  onclick="incrementAttendance('${selectedDailyDay}', ${timeObj.period})"
+                  class="shrink-0 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 transition text-center"
+                  title="出席回数を+1カウント"
+                >
+                  <span class="block text-[9px] font-bold text-indigo-500">出席回数</span>
+                  <span class="text-xs font-extrabold">${cls.attendance || 0}回 <span class="text-indigo-600">+1</span></span>
+                </button>
+              </div>
+
+              ${cls.memo ? `
+                <div onclick="openClassModal('${selectedDailyDay}', ${timeObj.period})" class="mt-2.5 p-2.5 rounded-xl ${color.bg} border ${color.border} text-xs ${color.text} cursor-pointer">
+                  📝 ${escapeHtml(cls.memo)}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * タブ3: 休講・予定一覧ビューのレンダリング
+     */
+    function renderNoticesView() {
+      const listEl = document.getElementById('notices-filtered-list');
+      const activeDays = appState.showSaturday ? DAYS : DAYS.slice(0, 5);
+      const times = PERIOD_TIMES[appState.mode] || PERIOD_TIMES.highschool;
+      const items = [];
+
+      activeDays.forEach(d => {
+        times.forEach(t => {
+          const slotKey = `${d.key}-${t.period}`;
+          const cls = appState.classes[slotKey];
+          if (!cls || cls.status === 'normal') return;
+          if (activeNoticeFilter !== 'all' && cls.status !== activeNoticeFilter) return;
+
+          items.push({ dayObj: d, timeObj: t, cls });
+        });
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80 shadow-sm">
+            <p class="text-sm font-bold text-slate-700">該当する休講・変更予定はありません</p>
+            <p class="text-xs text-slate-500 mt-1">各授業の編集画面からステータスを「休講」「教室変更」「テスト・課題」に変更するとここに一覧表示されます。</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = items.map(({ dayObj, timeObj, cls }) => {
+        let badge = '';
+        let borderAccent = 'border-l-4 border-l-slate-400';
+        if (cls.status === 'cancelled') {
+          badge = '<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-xs font-bold">🔴 休講</span>';
+          borderAccent = 'border-l-4 border-l-rose-500';
+        } else if (cls.status === 'room_change') {
+          badge = '<span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-xs font-bold">🟠 教室変更</span>';
+          borderAccent = 'border-l-4 border-l-amber-500';
+        } else if (cls.status === 'exam_task') {
+          badge = '<span class="px-2 py-0.5 rounded-md bg-purple-600 text-white text-xs font-bold">🟣 テスト・課題</span>';
+          borderAccent = 'border-l-4 border-l-purple-500';
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 ${borderAccent} shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="cursor-pointer flex-1" onclick="openClassModal('${dayObj.key}', ${timeObj.period})">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${badge}
+                <span class="text-xs font-bold text-slate-600">${dayObj.full} ${timeObj.period}限 (${timeObj.start}〜)</span>
+              </div>
+              <h4 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(cls.subject)}</h4>
+              <p class="text-xs text-slate-600 mt-0.5">📍 ${escapeHtml(cls.room || '教室未設定')} ${cls.teacher ? `/ 👤 ${escapeHtml(cls.teacher)}` : ''}</p>
+              ${cls.memo ? `
+                <p class="mt-2 text-xs bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 text-slate-700">
+                  💡 ${escapeHtml(cls.memo)}
+                </p>
+              ` : ''}
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+              <button
+                type="button"
+                onclick="resetStatusToNormal('${dayObj.key}', ${timeObj.period})"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+              >
+                通常に戻す
+              </button>
+              <button
+                type="button"
+                onclick="openClassModal('${dayObj.key}', ${timeObj.period})"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition"
+              >
+                編集
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ヘッダーのモード表示ボタン状態を同期
+     */
+    function updateModeButtonsUI() {
+      const isHigh = appState.mode === 'highschool';
+      const badge = document.getElementById('current-mode-badge');
+      const btnHigh = document.getElementById('btn-preset-highschool');
+      const btnUniv = document.getElementById('btn-preset-university');
+
+      badge.textContent = isHigh ? '高校モード (50分)' : '大学モード (90分)';
+
+      if (isHigh) {
+        btnHigh.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 border bg-indigo-600 text-white border-indigo-600 shadow-2xs';
+        btnUniv.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 border bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      } else {
+        btnUniv.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 border bg-indigo-600 text-white border-indigo-600 shadow-2xs';
+        btnHigh.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 border bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      }
+
+      document.getElementById('toggle-saturday').checked = !!appState.showSaturday;
+    }
+
+    /**
+     * 全画面の再描画
+     */
+    function renderAll() {
+      updateModeButtonsUI();
+      renderNextClassCard();
+      renderAlertsBar();
+      renderTimetableGrid();
+      renderDailyView();
+      renderNoticesView();
+    }
+
+    /**
+     * タブ切替処理
+     */
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-indigo-600 shadow-sm';
+        } else {
+          btn.className = 'tab-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
+        }
+      });
+
+      document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+    }
+
+    /**
+     * 本日のスケジュールタブで曜日を選択
+     */
+    function selectDailyDay(dayKey) {
+      selectedDailyDay = dayKey;
+      renderDailyView();
+    }
+
+    /**
+     * 出席回数を+1する
+     */
+    function incrementAttendance(dayKey, period) {
+      const slotKey = `${dayKey}-${period}`;
+      if (!appState.classes[slotKey]) return;
+      appState.classes[slotKey].attendance = (appState.classes[slotKey].attendance || 0) + 1;
+      saveState();
+      renderDailyView();
+      showToast(`${appState.classes[slotKey].subject} の出席回数を記録しました`);
+    }
+
+    /**
+     * ステータスをワンタップで「通常」に戻す
+     */
+    function resetStatusToNormal(dayKey, period) {
+      const slotKey = `${dayKey}-${period}`;
+      if (!appState.classes[slotKey]) return;
+      appState.classes[slotKey].status = 'normal';
+      saveState();
+      renderAll();
+      showToast('授業ステータスを「通常」に戻しました');
+    }
+
+    /**
+     * カラーパレットUIを生成
+     */
+    function renderColorPalette() {
+      const paletteEl = document.getElementById('color-palette');
+      paletteEl.innerHTML = COLOR_PALETTE.map(c => {
+        const isSelected = c.id === selectedFormColor;
+        return `
+          <button
+            type="button"
+            onclick="selectFormColor('${c.id}')"
+            class="w-8 h-8 rounded-full ${c.bg} border-2 ${isSelected ? 'border-slate-900 scale-110 shadow-xs' : c.border} flex items-center justify-center transition"
+            title="${c.id}"
+          >
+            <span class="w-3.5 h-3.5 rounded-full ${c.dot}"></span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectFormColor(colorId) {
+      selectedFormColor = colorId;
+      renderColorPalette();
+    }
+
+    /**
+     * 授業詳細・編集モーダルを開く
+     */
+    function openClassModal(dayKey, period) {
+      const slotKey = `${dayKey}-${period}`;
+      const existing = appState.classes[slotKey];
+      const dayObj = DAYS.find(d => d.key === dayKey) || DAYS[0];
+      const times = PERIOD_TIMES[appState.mode] || PERIOD_TIMES.highschool;
+      const timeObj = times.find(t => t.period === period) || times[0];
+
+      document.getElementById('form-day').value = dayKey;
+      document.getElementById('form-period').value = period;
+      document.getElementById('modal-slot-badge').textContent =
+        `${dayObj.full} ${period}限 (${timeObj.start}〜${timeObj.end})`;
+
+      const deleteBtn = document.getElementById('btn-delete-class');
+
+      if (existing) {
+        document.getElementById('modal-title').textContent = '授業の詳細・編集';
+        document.getElementById('form-subject').value = existing.subject || '';
+        document.getElementById('form-room').value = existing.room || '';
+        document.getElementById('form-teacher').value = existing.teacher || '';
+        document.getElementById('form-memo').value = existing.memo || '';
+        selectedFormColor = existing.color || 'blue';
+        currentAttendanceCount = existing.attendance || 0;
+
+        const statusRadio = document.querySelector(`input[name="status"][value="${existing.status || 'normal'}"]`);
+        if (statusRadio) statusRadio.checked = true;
+
+        deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('modal-title').textContent = '新しい授業を登録';
+        document.getElementById('form-subject').value = '';
+        document.getElementById('form-room').value = '';
+        document.getElementById('form-teacher').value = '';
+        document.getElementById('form-memo').value = '';
+        selectedFormColor = 'blue';
+        currentAttendanceCount = 0;
+
+        const defaultRadio = document.querySelector('input[name="status"][value="normal"]');
+        if (defaultRadio) defaultRadio.checked = true;
+
+        deleteBtn.classList.add('hidden');
+      }
+
+      document.getElementById('form-attendance-display').textContent = currentAttendanceCount;
+      renderColorPalette();
+
+      const modal = document.getElementById('class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClassModal() {
+      const modal = document.getElementById('class-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * イベントリスナーの初期化
+     */
+    function initEventListeners() {
+      // メインタブ切替
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // 土曜表示トグル
+      document.getElementById('toggle-saturday').addEventListener('change', (e) => {
+        appState.showSaturday = e.target.checked;
+        saveState();
+        renderAll();
+        showToast(appState.showSaturday ? '土曜日の時間割を表示しました' : '土曜日を非表示にしました');
+      });
+
+      // 高校モード切替
+      document.getElementById('btn-preset-highschool').addEventListener('click', () => {
+        openConfirmModal(
+          '高校モードのサンプルに切り替えますか？',
+          '現在表示されている時間割が、高校生向けのサンプル時間割（50分授業・6限制）に置き換わります。',
+          '高校モードにする',
+          () => {
+            appState = createHighSchoolSample();
+            saveState();
+            renderAll();
+            showToast('高校モードのサンプル時間割を読み込みました');
+          }
+        );
+      });
+
+      // 大学モード切替
+      document.getElementById('btn-preset-university').addEventListener('click', () => {
+        openConfirmModal(
+          '大学モードのサンプルに切り替えますか？',
+          '現在表示されている時間割が、大学生向けのサンプル時間割（90分講義・休講/教室変更例付き）に置き換わります。',
+          '大学モードにする',
+          () => {
+            appState = createUniversitySample();
+            saveState();
+            renderAll();
+            showToast('大学モードのサンプル時間割を読み込みました');
+          }
+        );
+      });
+
+      // プライバシーバッジモーダル開閉
+      document.getElementById('privacy-badge-btn').addEventListener('click', () => {
+        const modal = document.getElementById('privacy-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('close-privacy-modal').addEventListener('click', () => {
+        const modal = document.getElementById('privacy-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('privacy-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'privacy-modal') {
+          e.target.classList.add('hidden');
+          e.target.classList.remove('flex');
+        }
+      });
+
+      // 授業編集モーダル閉じる操作
+      document.getElementById('close-class-modal').addEventListener('click', closeClassModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeClassModal);
+      document.getElementById('class-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'class-modal') closeClassModal();
+      });
+
+      // 出席回数調整ボタン
+      document.getElementById('btn-att-minus').addEventListener('click', () => {
+        if (currentAttendanceCount > 0) {
+          currentAttendanceCount--;
+          document.getElementById('form-attendance-display').textContent = currentAttendanceCount;
+        }
+      });
+      document.getElementById('btn-att-plus').addEventListener('click', () => {
+        currentAttendanceCount++;
+        document.getElementById('form-attendance-display').textContent = currentAttendanceCount;
+      });
+
+      // 授業保存フォーム送信
+      document.getElementById('class-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dayKey = document.getElementById('form-day').value;
+        const period = Number(document.getElementById('form-period').value);
+        const subject = document.getElementById('form-subject').value.trim();
+        if (!subject) return;
+
+        const room = document.getElementById('form-room').value.trim();
+        const teacher = document.getElementById('form-teacher').value.trim();
+        const memo = document.getElementById('form-memo').value.trim();
+        const statusEl = document.querySelector('input[name="status"]:checked');
+        const status = statusEl ? statusEl.value : 'normal';
+
+        const slotKey = `${dayKey}-${period}`;
+        appState.classes[slotKey] = {
+          subject,
+          room,
+          teacher,
+          color: selectedFormColor,
+          status,
+          attendance: currentAttendanceCount,
+          memo
+        };
+
+        saveState();
+        closeClassModal();
+        renderAll();
+        showToast(`「${subject}」を端末内に保存しました`);
+      });
+
+      // コマ削除ボタン
+      document.getElementById('btn-delete-class').addEventListener('click', () => {
+        const dayKey = document.getElementById('form-day').value;
+        const period = Number(document.getElementById('form-period').value);
+        const slotKey = `${dayKey}-${period}`;
+        const target = appState.classes[slotKey];
+        if (!target) return;
+
+        openConfirmModal(
+          'この授業コマを削除しますか？',
+          `「${target.subject}」を時間割から削除して空きコマに戻します。`,
+          '削除する',
+          () => {
+            delete appState.classes[slotKey];
+            saveState();
+            closeClassModal();
+            renderAll();
+            showToast('授業コマを削除しました');
+          }
+        );
+      });
+
+      // 休講・予定一覧フィルタチップ
+      document.querySelectorAll('.notice-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeNoticeFilter = btn.dataset.filter;
+          document.querySelectorAll('.notice-filter-btn').forEach(b => {
+            if (b.dataset.filter === activeNoticeFilter) {
+              b.className = 'notice-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm transition shrink-0';
+            } else {
+              b.className = 'notice-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition shrink-0';
+            }
+          });
+          renderNoticesView();
+        });
+      });
+
+      // カスタム確認モーダルのボタン
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      });
+    }
+
+    // アプリ起動処理
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      selectedDailyDay = getTodayDayKey();
+      updateDateTimeDisplay();
+      initEventListeners();
+      renderAll();
+
+      // 1分ごとに現在時刻と「次の授業」表示を自動更新
+      setInterval(() => {
+        updateDateTimeDisplay();
+        renderNextClassCard();
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
